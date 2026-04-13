@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: projectpulse
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/pulse}
+    username: ${DB_USER:pulse}
+    password: ${DB_PASSWORD:pulse}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_AUTH:false}
+          starttls:
+            enable: ${MAIL_TLS:false}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-long-random-string-at-least-32-bytes-long!!}
+    expiration-minutes: 240
+  mail:
+    from: ${MAIL_FROM:noreply@projectpulse.local}
+    registration-base-url: ${REGISTRATION_BASE_URL:http://localhost:5173/register}
+  seed:
+    admin-email: admin@tcu.edu
+    admin-password: admin123
+
+server:
+  port: ${PORT:8080}
+
+logging:
+  level:
+    edu.tcu.cs.projectpulse: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:pulse;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
