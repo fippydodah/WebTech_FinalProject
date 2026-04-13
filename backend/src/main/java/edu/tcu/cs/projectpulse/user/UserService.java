@@ -1,13 +1,17 @@
 package edu.tcu.cs.projectpulse.user;
 
+import edu.tcu.cs.projectpulse.eval.PeerEvaluationRepository;
 import edu.tcu.cs.projectpulse.section.Section;
 import edu.tcu.cs.projectpulse.section.SectionRepository;
 import edu.tcu.cs.projectpulse.system.exception.BusinessRuleException;
 import edu.tcu.cs.projectpulse.system.exception.ObjectNotFoundException;
+import edu.tcu.cs.projectpulse.team.Team;
+import edu.tcu.cs.projectpulse.war.WarRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -16,17 +20,40 @@ public class UserService {
     private final UserRepository repo;
     private final SectionRepository sections;
     private final PasswordEncoder encoder;
+    private final WarRepository wars;
+    private final PeerEvaluationRepository evals;
 
-    public UserService(UserRepository repo, SectionRepository sections, PasswordEncoder encoder) {
+    public UserService(UserRepository repo, SectionRepository sections, PasswordEncoder encoder,
+                       WarRepository wars, PeerEvaluationRepository evals) {
         this.repo = repo;
         this.sections = sections;
         this.encoder = encoder;
+        this.wars = wars;
+        this.evals = evals;
     }
 
     public List<User> findAll() { return repo.findAll(); }
 
     public List<User> findByRole(Role role) {
         return repo.findAll().stream().filter(u -> u.getRole() == role).toList();
+    }
+
+    public List<User> search(Role role, String name, String email, Long sectionId, Long teamId) {
+        String lowerName = (name != null && !name.isBlank()) ? name.toLowerCase() : null;
+        String lowerEmail = (email != null && !email.isBlank()) ? email.toLowerCase() : null;
+        return repo.findAll().stream()
+                .filter(u -> role == null || u.getRole() == role)
+                .filter(u -> lowerName == null ||
+                        (u.getFirstName() != null && u.getFirstName().toLowerCase().contains(lowerName)) ||
+                        (u.getLastName() != null && u.getLastName().toLowerCase().contains(lowerName)))
+                .filter(u -> lowerEmail == null ||
+                        (u.getEmail() != null && u.getEmail().toLowerCase().contains(lowerEmail)))
+                .filter(u -> sectionId == null ||
+                        (u.getSection() != null && u.getSection().getId().equals(sectionId)))
+                .filter(u -> teamId == null ||
+                        (u.getTeam() != null && u.getTeam().getId().equals(teamId)))
+                .sorted(Comparator.comparing(u -> u.getLastName() != null ? u.getLastName() : ""))
+                .toList();
     }
 
     public User findById(Long id) {
@@ -87,7 +114,22 @@ public class UserService {
     }
 
     public void delete(Long id) {
-        if (!repo.existsById(id)) throw new ObjectNotFoundException("user", id);
+        User u = repo.findById(id).orElseThrow(() -> new ObjectNotFoundException("user", id));
+        // Unlink from team
+        if (u.getTeam() != null) {
+            u.getTeam().getMembers().remove(u);
+            u.setTeam(null);
+        }
+        // Remove from supervised teams
+        for (Team t : u.getSupervisedTeams()) {
+            t.getInstructors().remove(u);
+        }
+        u.getSupervisedTeams().clear();
+        repo.save(u);
+        // Cascade delete WARs and peer evaluations
+        wars.deleteByAuthorId(id);
+        evals.deleteByEvaluatorId(id);
+        evals.deleteByEvaluateeId(id);
         repo.deleteById(id);
     }
 }

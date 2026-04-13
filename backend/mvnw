@@ -1,0 +1,29 @@
+#!/bin/sh
+# Maven Wrapper — downloads Maven on first run, no Xcode required.
+set -e
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+PROPS="$SCRIPT_DIR/.mvn/wrapper/maven-wrapper.properties"
+
+# Read distributionUrl (handle escaped colons written by some tools)
+DIST_URL=$(grep "^distributionUrl" "$PROPS" | cut -d= -f2- | sed 's/\\:/:/g' | tr -d '\r')
+
+# Extract version from filename, e.g. apache-maven-3.9.9
+ARCHIVE_NAME=$(basename "$DIST_URL")
+MAVEN_DIR_NAME=$(echo "$ARCHIVE_NAME" | sed 's/-bin\.tar\.gz//')
+MAVEN_VERSION=$(echo "$MAVEN_DIR_NAME" | sed 's/apache-maven-//')
+
+CACHE_DIR="$HOME/.m2/wrapper/dists/apache-maven-${MAVEN_VERSION}"
+MAVEN_HOME="$CACHE_DIR/$MAVEN_DIR_NAME"
+
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+    echo "Downloading Apache Maven $MAVEN_VERSION (one-time setup)..."
+    mkdir -p "$CACHE_DIR"
+    TMPFILE="$CACHE_DIR/maven-download.tar.gz"
+    curl -fsSL "$DIST_URL" -o "$TMPFILE"
+    tar -xzf "$TMPFILE" -C "$CACHE_DIR"
+    rm -f "$TMPFILE"
+    echo "Maven $MAVEN_VERSION ready."
+fi
+
+exec "$MAVEN_HOME/bin/mvn" "$@"

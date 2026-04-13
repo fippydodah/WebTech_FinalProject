@@ -20,8 +20,9 @@ public class SectionController {
     }
 
     @GetMapping
-    public Result list() {
-        return Result.ok("found", service.findAll().stream().map(SectionDto::from).toList());
+    public Result list(@RequestParam(required = false) String name) {
+        var list = (name == null || name.isBlank()) ? service.findAll() : service.search(name);
+        return Result.ok("found", list.stream().map(SectionDto::from).toList());
     }
 
     @GetMapping("/{id}")

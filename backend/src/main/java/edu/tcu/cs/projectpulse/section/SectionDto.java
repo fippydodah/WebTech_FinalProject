@@ -3,6 +3,8 @@ package edu.tcu.cs.projectpulse.section;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
+import java.time.LocalDate;
+
 public record SectionDto(
         Long id,
         @NotBlank String name,
@@ -10,7 +12,9 @@ public record SectionDto(
         Integer activeWeek,
         @Min(1) int totalWeeks,
         Long rubricId,
-        String rubricName
+        String rubricName,
+        LocalDate startDate,
+        LocalDate endDate
 ) {
     public static SectionDto from(Section s) {
         return new SectionDto(
@@ -20,7 +24,9 @@ public record SectionDto(
                 s.getActiveWeek(),
                 s.getTotalWeeks(),
                 s.getRubric() == null ? null : s.getRubric().getId(),
-                s.getRubric() == null ? null : s.getRubric().getName()
+                s.getRubric() == null ? null : s.getRubric().getName(),
+                s.getStartDate(),
+                s.getEndDate()
         );
     }
 }

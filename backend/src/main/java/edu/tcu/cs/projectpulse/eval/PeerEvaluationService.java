@@ -90,6 +90,12 @@ public class PeerEvaluationService {
         return repo.findByEvaluateeId(evaluateeId);
     }
 
+    public List<PeerEvaluation> findReceived(Long evaluateeId, Integer week) {
+        return week == null
+                ? repo.findByEvaluateeId(evaluateeId)
+                : repo.findByEvaluateeIdAndWeekNumber(evaluateeId, week);
+    }
+
     public List<PeerEvaluation> findForTeam(Long teamId, Integer week) {
         return week == null ? repo.findByTeamId(teamId) : repo.findByTeamIdAndWeekNumber(teamId, week);
     }

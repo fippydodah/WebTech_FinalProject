@@ -29,6 +29,14 @@ public class SectionService {
         return repo.findById(id).orElseThrow(() -> new ObjectNotFoundException("section", id));
     }
 
+    public List<Section> search(String name) {
+        if (name == null || name.isBlank()) return findAll();
+        String lower = name.toLowerCase();
+        return repo.findAll().stream()
+                .filter(s -> s.getName().toLowerCase().contains(lower))
+                .toList();
+    }
+
     public Section create(SectionDto dto) {
         if (repo.existsByName(dto.name())) {
             throw new BusinessRuleException("Section name already exists: " + dto.name());
@@ -37,6 +45,8 @@ public class SectionService {
         s.setName(dto.name());
         s.setDescription(dto.description());
         s.setTotalWeeks(dto.totalWeeks() == 0 ? 14 : dto.totalWeeks());
+        s.setStartDate(dto.startDate());
+        s.setEndDate(dto.endDate());
         if (dto.rubricId() != null) s.setRubric(loadRubric(dto.rubricId()));
         return repo.save(s);
     }
@@ -46,6 +56,8 @@ public class SectionService {
         s.setName(dto.name());
         s.setDescription(dto.description());
         if (dto.totalWeeks() > 0) s.setTotalWeeks(dto.totalWeeks());
+        s.setStartDate(dto.startDate());
+        s.setEndDate(dto.endDate());
         if (dto.rubricId() != null) s.setRubric(loadRubric(dto.rubricId()));
         return repo.save(s);
     }

@@ -10,4 +10,6 @@ public interface WarRepository extends JpaRepository<WeeklyActivityReport, Long>
     List<WeeklyActivityReport> findByTeamIdAndWeekNumber(Long teamId, int weekNumber);
     List<WeeklyActivityReport> findByAuthorIdOrderByWeekNumberDesc(Long authorId);
     List<WeeklyActivityReport> findByTeamIdOrderByWeekNumberDescSubmittedAtDesc(Long teamId);
+    void deleteByTeamId(Long teamId);
+    void deleteByAuthorId(Long authorId);
 }

@@ -53,14 +53,45 @@ public class ReportService {
         List<PeerEvaluation> all = (week == null
                 ? evals.findByTeamId(teamId)
                 : evals.findByTeamIdAndWeekNumber(teamId, week));
+        return buildEvalSummaryRows(t.getMembers(), all, null);
+    }
 
-        // Group by evaluatee
+    /** UC-34: per-student WAR detail for instructor/admin */
+    public List<Map<String, Object>> userWarDetail(Long userId) {
+        return wars.findByAuthorIdOrderByWeekNumberDesc(userId).stream().map(w -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", w.getId());
+            row.put("weekNumber", w.getWeekNumber());
+            row.put("accomplishments", w.getAccomplishments());
+            row.put("plans", w.getPlans());
+            row.put("issues", w.getIssues());
+            row.put("hoursSpent", w.getHoursSpent());
+            row.put("submittedAt", w.getSubmittedAt());
+            return row;
+        }).toList();
+    }
+
+    /** UC-31: section-wide peer eval summary */
+    public List<Map<String, Object>> sectionPeerEvalSummary(Long sectionId, Integer week) {
+        List<Team> sectionTeams = teams.findBySectionId(sectionId);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Team t : sectionTeams) {
+            List<PeerEvaluation> all = (week == null
+                    ? evals.findByTeamId(t.getId())
+                    : evals.findByTeamIdAndWeekNumber(t.getId(), week));
+            rows.addAll(buildEvalSummaryRows(t.getMembers(), all, t.getName()));
+        }
+        return rows;
+    }
+
+    private List<Map<String, Object>> buildEvalSummaryRows(
+            Set<User> members, List<PeerEvaluation> evalList, String teamName) {
         Map<Long, List<PeerEvaluation>> byEvaluatee = new HashMap<>();
-        for (PeerEvaluation e : all) {
+        for (PeerEvaluation e : evalList) {
             byEvaluatee.computeIfAbsent(e.getEvaluatee().getId(), k -> new ArrayList<>()).add(e);
         }
         List<Map<String, Object>> rows = new ArrayList<>();
-        for (User m : t.getMembers()) {
+        for (User m : members) {
             List<PeerEvaluation> received = byEvaluatee.getOrDefault(m.getId(), List.of());
             double total = 0;
             int count = 0;
@@ -73,6 +104,7 @@ public class ReportService {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("userId", m.getId());
             row.put("name", m.getFullName());
+            if (teamName != null) row.put("teamName", teamName);
             row.put("evaluationsReceived", received.size());
             row.put("averageScore", count == 0 ? 0 : (total / count));
             rows.add(row);

@@ -17,9 +17,13 @@ public class UserController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','INSTRUCTOR')")
-    public Result list(@RequestParam(required = false) Role role) {
-        var users = (role == null ? service.findAll() : service.findByRole(role));
-        return Result.ok("found", users.stream().map(UserDto::from).toList());
+    public Result list(@RequestParam(required = false) Role role,
+                       @RequestParam(required = false) String name,
+                       @RequestParam(required = false) String email,
+                       @RequestParam(required = false) Long sectionId,
+                       @RequestParam(required = false) Long teamId) {
+        return Result.ok("found", service.search(role, name, email, sectionId, teamId)
+                .stream().map(UserDto::from).toList());
     }
 
     @GetMapping("/{id}")

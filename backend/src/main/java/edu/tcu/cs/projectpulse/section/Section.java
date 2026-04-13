@@ -3,6 +3,7 @@ package edu.tcu.cs.projectpulse.section;
 import edu.tcu.cs.projectpulse.rubric.Rubric;
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -25,6 +26,9 @@ public class Section {
     @Column(nullable = false)
     private int totalWeeks = 14;
 
+    private LocalDate startDate;
+    private LocalDate endDate;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "rubric_id")
     private Rubric rubric;
@@ -44,6 +48,10 @@ public class Section {
     public void setTotalWeeks(int totalWeeks) { this.totalWeeks = totalWeeks; }
     public Rubric getRubric() { return rubric; }
     public void setRubric(Rubric rubric) { this.rubric = rubric; }
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
     public Set<ActiveWeek> getActiveWeeks() { return activeWeeks; }
     public void setActiveWeeks(Set<ActiveWeek> activeWeeks) { this.activeWeeks = activeWeeks; }
 

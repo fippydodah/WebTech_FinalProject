@@ -1,5 +1,7 @@
 package edu.tcu.cs.projectpulse.team;
 
+import edu.tcu.cs.projectpulse.eval.PeerEvaluationRepository;
+import edu.tcu.cs.projectpulse.invitation.EmailService;
 import edu.tcu.cs.projectpulse.section.Section;
 import edu.tcu.cs.projectpulse.section.SectionRepository;
 import edu.tcu.cs.projectpulse.system.exception.BusinessRuleException;
@@ -7,6 +9,7 @@ import edu.tcu.cs.projectpulse.system.exception.ObjectNotFoundException;
 import edu.tcu.cs.projectpulse.user.Role;
 import edu.tcu.cs.projectpulse.user.User;
 import edu.tcu.cs.projectpulse.user.UserRepository;
+import edu.tcu.cs.projectpulse.war.WarRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +22,18 @@ public class TeamService {
     private final TeamRepository repo;
     private final SectionRepository sections;
     private final UserRepository users;
+    private final WarRepository wars;
+    private final PeerEvaluationRepository evals;
+    private final EmailService email;
 
-    public TeamService(TeamRepository repo, SectionRepository sections, UserRepository users) {
+    public TeamService(TeamRepository repo, SectionRepository sections, UserRepository users,
+                       WarRepository wars, PeerEvaluationRepository evals, EmailService email) {
         this.repo = repo;
         this.sections = sections;
         this.users = users;
+        this.wars = wars;
+        this.evals = evals;
+        this.email = email;
     }
 
     public List<Team> findAll() { return repo.findAll(); }
@@ -40,6 +50,7 @@ public class TeamService {
         Team t = new Team();
         t.setName(dto.name());
         t.setDescription(dto.description());
+        t.setWebsiteUrl(dto.websiteUrl());
         t.setSection(s);
         return repo.save(t);
     }
@@ -48,14 +59,34 @@ public class TeamService {
         Team t = findById(id);
         t.setName(dto.name());
         t.setDescription(dto.description());
+        t.setWebsiteUrl(dto.websiteUrl());
         return repo.save(t);
     }
 
     public void delete(Long id) {
         Team t = findById(id);
-        // unlink members so we don't violate FK
+        // Collect contact info before deletion for notifications
+        List<String> memberEmails = t.getMembers().stream().map(User::getEmail).toList();
+        List<String> instructorEmails = t.getInstructors().stream().map(User::getEmail).toList();
+        String teamName = t.getName();
+
+        // Cascade delete: peer evaluations and WARs tied to this team
+        evals.deleteByTeamId(id);
+        wars.deleteByTeamId(id);
+
+        // Unlink members
         for (User m : t.getMembers()) m.setTeam(null);
+        users.saveAll(t.getMembers());
+
+        // Clear many-to-many instructor join
+        for (User inst : t.getInstructors()) inst.getSupervisedTeams().remove(t);
+        t.getInstructors().clear();
+
         repo.delete(t);
+
+        // Notify after deletion
+        memberEmails.forEach(e -> email.sendTeamDeletion(e, teamName));
+        instructorEmails.forEach(e -> email.sendTeamDeletion(e, teamName));
     }
 
     public Team addMember(Long teamId, Long userId) {
@@ -74,6 +105,7 @@ public class TeamService {
         u.setTeam(t);
         users.save(u);
         t.getMembers().add(u);
+        email.sendTeamAssignment(u.getEmail(), t.getName(), t.getSection().getName());
         return t;
     }
 
@@ -87,6 +119,7 @@ public class TeamService {
         u.setTeam(null);
         users.save(u);
         t.getMembers().remove(u);
+        email.sendTeamRemoval(u.getEmail(), t.getName());
         return t;
     }
 
@@ -99,6 +132,7 @@ public class TeamService {
         }
         t.getInstructors().add(u);
         u.getSupervisedTeams().add(t);
+        email.sendTeamAssignment(u.getEmail(), t.getName(), t.getSection().getName());
         return repo.save(t);
     }
 

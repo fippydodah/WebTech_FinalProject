@@ -21,6 +21,9 @@ public class Team {
     @Column(length = 2000)
     private String description;
 
+    @Column(length = 500)
+    private String websiteUrl;
+
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "section_id")
     private Section section;
@@ -41,6 +44,8 @@ public class Team {
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getWebsiteUrl() { return websiteUrl; }
+    public void setWebsiteUrl(String websiteUrl) { this.websiteUrl = websiteUrl; }
     public Section getSection() { return section; }
     public void setSection(Section section) { this.section = section; }
     public Set<User> getMembers() { return members; }

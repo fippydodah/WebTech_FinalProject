@@ -30,10 +30,18 @@ public class PeerEvaluationController {
                 .map(PeerEvaluationDto::from).toList());
     }
 
+    @GetMapping("/received/me")
+    public Result myReceived(@AuthenticationPrincipal User u,
+                             @RequestParam(required = false) Integer week) {
+        return Result.ok("found", service.findReceived(u.getId(), week).stream()
+                .map(PeerEvaluationDto::from).toList());
+    }
+
     @GetMapping("/received/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN','INSTRUCTOR')")
-    public Result received(@PathVariable Long userId) {
-        return Result.ok("found", service.findReceived(userId).stream()
+    public Result received(@PathVariable Long userId,
+                           @RequestParam(required = false) Integer week) {
+        return Result.ok("found", service.findReceived(userId, week).stream()
                 .map(PeerEvaluationDto::from).toList());
     }
 
