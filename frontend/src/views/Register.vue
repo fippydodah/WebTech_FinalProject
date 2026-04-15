@@ -1,29 +1,98 @@
 <template>
-  <v-container class="fill-height" fluid>
-    <v-row align="center" justify="center">
-      <v-col cols="12" sm="8" md="5">
-        <v-card class="pa-6">
-          <v-card-title>Complete Your Registration</v-card-title>
-          <v-card-text v-if="invitation">
-            <p class="mb-2">Email: <strong>{{ invitation.email }}</strong></p>
-            <p class="mb-4">Role: <strong>{{ invitation.role }}</strong></p>
-            <v-form @submit.prevent="submit">
-              <v-text-field v-model="firstName" label="First Name" required />
-              <v-text-field v-model="middleInitial" label="Middle Initial" maxlength="1" />
-              <v-text-field v-model="lastName" label="Last Name" required />
-              <v-text-field v-model="password" label="Password" type="password" required minlength="6" />
-              <v-alert v-if="error" type="error" class="mb-3">{{ error }}</v-alert>
-              <v-btn type="submit" color="primary" block :loading="loading">Register</v-btn>
-            </v-form>
-          </v-card-text>
-          <v-card-text v-else>
-            <v-alert type="error">{{ error || 'Loading...' }}</v-alert>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+  <div class="tcu-login-bg fill-height d-flex align-center justify-center">
+    <v-col cols="12" sm="9" md="5" lg="4">
+      <!-- TCU Header -->
+      <div class="text-center mb-6">
+        <v-icon icon="mdi-frog" size="64" color="white" class="mb-3" />
+        <div class="text-white text-h5 font-weight-bold">Texas Christian University</div>
+        <div class="text-white opacity-70 text-body-2">Horned Frogs Senior Design</div>
+      </div>
+
+      <v-card rounded="xl" elevation="8" class="pa-2">
+        <v-card-title class="text-center pt-6 pb-0">
+          <span class="text-h5 font-weight-bold text-primary">Create Your Account</span>
+        </v-card-title>
+        <v-card-subtitle class="text-center mb-2">Complete your invitation to join Project Pulse</v-card-subtitle>
+
+        <v-card-text v-if="invitation">
+          <v-alert type="info" variant="tonal" color="primary" rounded="lg" class="mb-4" density="compact">
+            <strong>{{ invitation.email }}</strong> · Role: <strong>{{ invitation.role }}</strong>
+          </v-alert>
+          <v-form @submit.prevent="submit">
+            <v-row dense>
+              <v-col cols="8">
+                <v-text-field
+                  v-model="firstName"
+                  label="First Name"
+                  prepend-inner-icon="mdi-account-outline"
+                  variant="outlined"
+                  color="primary"
+                  required
+                />
+              </v-col>
+              <v-col cols="4">
+                <v-text-field
+                  v-model="middleInitial"
+                  label="M.I."
+                  variant="outlined"
+                  color="primary"
+                  maxlength="1"
+                />
+              </v-col>
+            </v-row>
+            <v-text-field
+              v-model="lastName"
+              label="Last Name"
+              prepend-inner-icon="mdi-account-outline"
+              variant="outlined"
+              color="primary"
+              required
+              class="mb-2"
+            />
+            <v-text-field
+              v-model="password"
+              label="Password"
+              type="password"
+              prepend-inner-icon="mdi-lock-outline"
+              variant="outlined"
+              color="primary"
+              required
+              minlength="6"
+              class="mb-4"
+            />
+            <v-alert v-if="error" type="error" variant="tonal" class="mb-4" rounded="lg">{{ error }}</v-alert>
+            <v-btn
+              type="submit"
+              color="primary"
+              block
+              size="large"
+              rounded="lg"
+              :loading="loading"
+              prepend-icon="mdi-account-check"
+            >
+              Register
+            </v-btn>
+          </v-form>
+        </v-card-text>
+
+        <v-card-text v-else>
+          <v-alert type="error" variant="tonal" rounded="lg">{{ error || 'Loading invitation...' }}</v-alert>
+        </v-card-text>
+      </v-card>
+
+      <div class="text-center mt-4 text-white opacity-60 text-caption">
+        © Texas Christian University · Fort Worth, TX
+      </div>
+    </v-col>
+  </div>
 </template>
+
+<style scoped>
+.tcu-login-bg {
+  min-height: 100vh;
+  background: linear-gradient(145deg, #4D1979 0%, #3A1258 50%, #2A0D3E 100%);
+}
+</style>
 
 <script setup>
 import { ref, onMounted } from 'vue'
