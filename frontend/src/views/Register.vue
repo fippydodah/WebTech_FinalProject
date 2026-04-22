@@ -70,7 +70,8 @@
               required
               class="mb-4"
             />
-            <v-alert v-if="error" type="error" variant="tonal" class="mb-4" rounded="lg">{{ error }}</v-alert>
+            <v-alert v-if="success" type="success" variant="tonal" class="mb-4" rounded="lg">Account created! Redirecting to login…</v-alert>
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" rounded="lg">{{ error }}</v-alert>
             <v-btn
               type="submit"
               color="primary"
@@ -120,6 +121,7 @@ const password = ref('')
 const confirmPassword = ref('')
 const error = ref('')
 const loading = ref(false)
+const success = ref(false)
 
 onMounted(async () => {
   try {
@@ -152,7 +154,8 @@ async function submit() {
       lastName: lastName.value,
       password: password.value
     })
-    router.push('/login')
+    success.value = true
+    setTimeout(() => router.push('/login'), 1500)
   } catch (e) {
     error.value = e.response?.data?.message || 'Registration failed'
   } finally {
