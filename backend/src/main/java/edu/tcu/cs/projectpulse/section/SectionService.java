@@ -4,10 +4,12 @@ import edu.tcu.cs.projectpulse.rubric.Rubric;
 import edu.tcu.cs.projectpulse.rubric.RubricRepository;
 import edu.tcu.cs.projectpulse.system.exception.BusinessRuleException;
 import edu.tcu.cs.projectpulse.system.exception.ObjectNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -23,7 +25,9 @@ public class SectionService {
         this.rubrics = rubrics;
     }
 
-    public List<Section> findAll() { return repo.findAll(); }
+    public List<Section> findAll() {
+        return repo.findAll(Sort.by(Sort.Direction.DESC, "name"));
+    }
 
     public Section findById(Long id) {
         return repo.findById(id).orElseThrow(() -> new ObjectNotFoundException("section", id));
@@ -32,7 +36,7 @@ public class SectionService {
     public List<Section> search(String name) {
         if (name == null || name.isBlank()) return findAll();
         String lower = name.toLowerCase();
-        return repo.findAll().stream()
+        return repo.findAll(Sort.by(Sort.Direction.DESC, "name")).stream()
                 .filter(s -> s.getName().toLowerCase().contains(lower))
                 .toList();
     }
@@ -40,6 +44,9 @@ public class SectionService {
     public Section create(SectionDto dto) {
         if (repo.existsByName(dto.name())) {
             throw new BusinessRuleException("Section name already exists: " + dto.name());
+        }
+        if (!dto.endDate().isAfter(dto.startDate())) {
+            throw new BusinessRuleException("End date must be after start date.");
         }
         Section s = new Section();
         s.setName(dto.name());
@@ -53,6 +60,14 @@ public class SectionService {
 
     public Section update(Long id, SectionDto dto) {
         Section s = findById(id);
+        repo.findByName(dto.name()).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new BusinessRuleException("Section name already exists: " + dto.name());
+            }
+        });
+        if (!dto.endDate().isAfter(dto.startDate())) {
+            throw new BusinessRuleException("End date must be after start date.");
+        }
         s.setName(dto.name());
         s.setDescription(dto.description());
         if (dto.totalWeeks() > 0) s.setTotalWeeks(dto.totalWeeks());
@@ -96,6 +111,73 @@ public class SectionService {
     }
 
     public List<ActiveWeek> listWeeks(Long sectionId) {
+        return weeks.findBySectionIdOrderByWeekNumberAsc(sectionId);
+    }
+
+    /**
+     * UC-6: Generates one {@link ActiveWeek} record per calendar week between the section's
+     * startDate and endDate, applying BR-2 defaults:
+     * <ul>
+     *   <li>Fall  (startDate month ≥ 8): weeks 5–15 active, all others inactive.</li>
+     *   <li>Spring (startDate month ≤ 7): weeks 1–15 active, all others inactive.</li>
+     * </ul>
+     * Any previously generated weeks are wiped and replaced atomically within this transaction.
+     */
+    public List<ActiveWeek> generateWeeksForSection(Long sectionId) {
+        Section s = findById(sectionId);
+        LocalDate start = s.getStartDate();
+        LocalDate end   = s.getEndDate();
+
+        boolean isFall = start.getMonthValue() >= 8;
+
+        // Wipe existing weeks for a clean regeneration.
+        weeks.deleteAllBySectionId(sectionId);
+
+        List<ActiveWeek> generated = new ArrayList<>();
+        LocalDate weekStart = start;
+        int weekNum = 1;
+
+        while (!weekStart.isAfter(end)) {
+            LocalDate weekEnd = weekStart.plusDays(6);
+            if (weekEnd.isAfter(end)) weekEnd = end;   // clamp final partial week
+
+            boolean active = isFall
+                    ? (weekNum >= 5 && weekNum <= 15)   // BR-2 Fall
+                    : (weekNum >= 1 && weekNum <= 15);  // BR-2 Spring
+
+            ActiveWeek w = new ActiveWeek();
+            w.setSection(s);
+            w.setWeekNumber(weekNum);
+            w.setOpenDate(weekStart);
+            w.setCloseDate(weekEnd);
+            w.setActive(active);
+            w.setClosed(false);
+            generated.add(w);
+
+            weekStart = weekStart.plusWeeks(1);
+            weekNum++;
+        }
+
+        weeks.saveAll(generated);
+        s.setTotalWeeks(generated.size());
+        repo.save(s);
+        return weeks.findBySectionIdOrderByWeekNumberAsc(sectionId);
+    }
+
+    /**
+     * UC-6 bulk save: receives the admin's toggled active/inactive selections and persists them.
+     * Only the {@code active} flag is writable this way; open/close dates and closed status
+     * are managed by the existing per-week endpoints.
+     * Unknown week numbers (not pre-generated) are silently ignored.
+     */
+    public List<ActiveWeek> saveActiveWeeks(Long sectionId, List<ActiveWeekDto> updates) {
+        if (!repo.existsById(sectionId)) throw new ObjectNotFoundException("section", sectionId);
+        for (ActiveWeekDto dto : updates) {
+            weeks.findBySectionIdAndWeekNumber(sectionId, dto.weekNumber()).ifPresent(w -> {
+                w.setActive(dto.active());
+                weeks.save(w);
+            });
+        }
         return weeks.findBySectionIdOrderByWeekNumberAsc(sectionId);
     }
 

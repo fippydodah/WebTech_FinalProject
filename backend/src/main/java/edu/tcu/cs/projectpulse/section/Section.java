@@ -26,7 +26,10 @@ public class Section {
     @Column(nullable = false)
     private int totalWeeks = 14;
 
+    @Column(nullable = false)
     private LocalDate startDate;
+
+    @Column(nullable = false)
     private LocalDate endDate;
 
     @ManyToOne(fetch = FetchType.EAGER)

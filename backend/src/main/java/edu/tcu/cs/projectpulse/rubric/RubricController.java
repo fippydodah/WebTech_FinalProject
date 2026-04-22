@@ -29,4 +29,10 @@ public class RubricController {
     public Result create(@Valid @RequestBody RubricDto dto) {
         return Result.ok("created", RubricDto.from(service.create(dto)));
     }
+
+    @PostMapping("/{id}/duplicate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result duplicate(@PathVariable Long id, @Valid @RequestBody RubricDto modifications) {
+        return Result.ok("created", RubricDto.from(service.duplicateRubric(id, modifications)));
+    }
 }

@@ -140,8 +140,13 @@ public class TeamService {
         Team t = findById(teamId);
         User u = users.findById(userId)
                 .orElseThrow(() -> new ObjectNotFoundException("user", userId));
+        // BR-1: a team must retain at least one instructor
+        if (t.getInstructors().size() <= 1) {
+            throw new BusinessRuleException("A team must have at least one instructor (BR-1)");
+        }
         t.getInstructors().remove(u);
         u.getSupervisedTeams().remove(t);
+        email.sendTeamRemoval(u.getEmail(), t.getName()); // UC-20: notify instructor of removal
         return repo.save(t);
     }
 }

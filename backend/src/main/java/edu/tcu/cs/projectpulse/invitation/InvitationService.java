@@ -34,7 +34,11 @@ public class InvitationService {
         this.encoder = encoder;
     }
 
-    public Invitation create(String emailAddr, Role role, Long sectionId) {
+    /**
+     * Creates and sends an invitation. bodyTemplate may contain "[Registration link]" as a
+     * placeholder which the EmailService will replace with the real unique token URL.
+     */
+    public Invitation create(String emailAddr, Role role, Long sectionId, String bodyTemplate) {
         if (users.existsByEmail(emailAddr)) {
             throw new BusinessRuleException("A user with that email already exists: " + emailAddr);
         }
@@ -49,7 +53,7 @@ public class InvitationService {
             inv.setSection(s);
         }
         Invitation saved = repo.save(inv);
-        email.sendInvitation(emailAddr, saved.getToken());
+        email.sendInvitation(emailAddr, saved.getToken(), bodyTemplate);
         return saved;
     }
 
@@ -75,6 +79,6 @@ public class InvitationService {
         User saved = users.save(u);
         inv.setAccepted(true);
         repo.save(inv);
-        return saved;
+        return users.findById(saved.getId()).orElseThrow();
     }
 }

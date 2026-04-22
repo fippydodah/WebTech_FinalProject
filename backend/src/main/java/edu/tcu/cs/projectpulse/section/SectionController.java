@@ -7,7 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/sections")
@@ -65,13 +65,28 @@ public class SectionController {
     @GetMapping("/{id}/weeks")
     public Result weeks(@PathVariable Long id) {
         return Result.ok("found", service.listWeeks(id).stream()
-                .map(w -> Map.of(
-                        "id", w.getId(),
-                        "weekNumber", w.getWeekNumber(),
-                        "openDate", w.getOpenDate(),
-                        "closeDate", w.getCloseDate(),
-                        "closed", w.isClosed()))
-                .toList());
+                .map(ActiveWeekDto::from).toList());
+    }
+
+    /**
+     * UC-6: Wipes and regenerates all weeks from the section's date range,
+     * applying BR-2 defaults (Fall weeks 5-15 / Spring weeks 1-15 active).
+     */
+    @PostMapping("/{id}/generate-weeks")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result generateWeeks(@PathVariable Long id) {
+        return Result.ok("generated", service.generateWeeksForSection(id).stream()
+                .map(ActiveWeekDto::from).toList());
+    }
+
+    /**
+     * UC-6 bulk save: admin submits the full list of toggled active/inactive week flags.
+     */
+    @PutMapping("/{id}/weeks")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result saveWeeks(@PathVariable Long id, @RequestBody List<ActiveWeekDto> updates) {
+        return Result.ok("saved", service.saveActiveWeeks(id, updates).stream()
+                .map(ActiveWeekDto::from).toList());
     }
 
     public record ActiveWeekRequest(

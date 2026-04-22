@@ -34,8 +34,14 @@ public class PeerEvaluationService {
             throw new BusinessRuleException("You must belong to a team before submitting an evaluation");
         }
         Section section = team.getSection();
-        if (section.getActiveWeek() == null || !section.getActiveWeek().equals(dto.weekNumber())) {
-            throw new BusinessRuleException("Week " + dto.weekNumber() + " is not active in your section");
+        // BR-4: A student can only submit a peer evaluation for the previous week.
+        if (section.getActiveWeek() == null) {
+            throw new BusinessRuleException("No active week in your section");
+        }
+        int previousWeek = section.getActiveWeek() - 1;
+        if (dto.weekNumber() != previousWeek) {
+            throw new BusinessRuleException(
+                "Peer evaluations can only be submitted for the previous week (week " + previousWeek + ")");
         }
         Rubric rubric = section.getRubric();
         if (rubric == null) {
@@ -61,7 +67,8 @@ public class PeerEvaluationService {
         eval.setEvaluatee(evaluatee);
         eval.setTeam(team);
         eval.setWeekNumber(dto.weekNumber());
-        eval.setComments(dto.comments());
+        eval.setPublicComments(dto.publicComments());
+        eval.setPrivateComments(dto.privateComments());
         eval.setSubmittedAt(Instant.now());
         eval.getScores().clear();
 
@@ -73,6 +80,10 @@ public class PeerEvaluationService {
             if (sd.score() < 0 || sd.score() > c.getMaxScore()) {
                 throw new BusinessRuleException("Score for " + c.getName()
                         + " must be between 0 and " + c.getMaxScore());
+            }
+            // UC-28: Scores MUST be integers.
+            if (sd.score() != Math.floor(sd.score())) {
+                throw new BusinessRuleException("Score for " + c.getName() + " must be an integer");
             }
             PeerEvaluationScore score = new PeerEvaluationScore();
             score.setCriterion(c);

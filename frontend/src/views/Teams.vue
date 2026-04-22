@@ -127,12 +127,13 @@ async function load() {
 }
 
 onMounted(async () => {
-  const [s, u] = await Promise.all([
-    api.get('/sections'),
-    api.get('/users', { params: { role: 'INSTRUCTOR' } })
-  ])
+  const promises = [api.get('/sections')]
+  if (auth.isAdmin || auth.isInstructor) {
+    promises.push(api.get('/users', { params: { role: 'INSTRUCTOR' } }))
+  }
+  const [s, u] = await Promise.all(promises)
   sections.value = s.data.data
-  instructors.value = u.data.data
+  if (u) instructors.value = u.data.data
   await load()
 })
 

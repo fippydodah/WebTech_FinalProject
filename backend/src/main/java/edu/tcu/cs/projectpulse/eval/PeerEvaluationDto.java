@@ -16,7 +16,8 @@ public record PeerEvaluationDto(
         String evaluateeName,
         Long teamId,
         @NotNull Integer weekNumber,
-        String comments,
+        String publicComments,
+        String privateComments,
         @NotEmpty @Valid List<ScoreDto> scores,
         Instant submittedAt
 ) {
@@ -35,7 +36,30 @@ public record PeerEvaluationDto(
                 e.getEvaluatee().getFullName(),
                 e.getTeam().getId(),
                 e.getWeekNumber(),
-                e.getComments(),
+                e.getPublicComments(),
+                e.getPrivateComments(),
+                e.getScores().stream()
+                        .map(s -> new ScoreDto(s.getCriterion().getId(), s.getCriterion().getName(), s.getScore()))
+                        .toList(),
+                e.getSubmittedAt()
+        );
+    }
+
+    /**
+     * UC-29 / BR-5: strips evaluator identity and private comments for the student-facing
+     * "received evaluations" view.
+     */
+    public static PeerEvaluationDto fromAnonymized(PeerEvaluation e) {
+        return new PeerEvaluationDto(
+                e.getId(),
+                null,   // evaluatorId hidden
+                null,   // evaluatorName hidden
+                e.getEvaluatee().getId(),
+                e.getEvaluatee().getFullName(),
+                e.getTeam().getId(),
+                e.getWeekNumber(),
+                e.getPublicComments(),
+                null,   // privateComments hidden from student
                 e.getScores().stream()
                         .map(s -> new ScoreDto(s.getCriterion().getId(), s.getCriterion().getName(), s.getScore()))
                         .toList(),

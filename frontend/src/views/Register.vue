@@ -58,6 +58,16 @@
               color="primary"
               required
               minlength="6"
+              class="mb-2"
+            />
+            <v-text-field
+              v-model="confirmPassword"
+              label="Confirm Password"
+              type="password"
+              prepend-inner-icon="mdi-lock-check-outline"
+              variant="outlined"
+              color="primary"
+              required
               class="mb-4"
             />
             <v-alert v-if="error" type="error" variant="tonal" class="mb-4" rounded="lg">{{ error }}</v-alert>
@@ -107,6 +117,7 @@ const firstName = ref('')
 const middleInitial = ref('')
 const lastName = ref('')
 const password = ref('')
+const confirmPassword = ref('')
 const error = ref('')
 const loading = ref(false)
 
@@ -115,11 +126,23 @@ onMounted(async () => {
     const { data } = await api.get(`/invitations/accept/${token}`)
     invitation.value = data.data
   } catch (e) {
-    error.value = e.response?.data?.message || 'Invalid invitation token'
+    const msg = e.response?.data?.message || ''
+    // UC-30 Extension 2a: if already accepted, alert and redirect to login
+    if (msg.toLowerCase().includes('already accepted')) {
+      error.value = 'You have already set up your account. Redirecting to login…'
+      setTimeout(() => router.push('/login'), 2500)
+    } else {
+      error.value = msg || 'Invalid invitation token'
+    }
   }
 })
 
 async function submit() {
+  // UC-30: reenter password must match
+  if (password.value !== confirmPassword.value) {
+    error.value = 'Passwords do not match'
+    return
+  }
   loading.value = true
   error.value = ''
   try {

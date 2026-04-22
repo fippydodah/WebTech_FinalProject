@@ -33,7 +33,11 @@ public class PeerEvaluation {
     private int weekNumber;
 
     @Column(length = 5000)
-    private String comments;
+    private String publicComments;
+
+    /** Visible to instructor only (BR-5 / UC-28). */
+    @Column(length = 5000)
+    private String privateComments;
 
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
@@ -51,8 +55,10 @@ public class PeerEvaluation {
     public void setTeam(Team team) { this.team = team; }
     public int getWeekNumber() { return weekNumber; }
     public void setWeekNumber(int weekNumber) { this.weekNumber = weekNumber; }
-    public String getComments() { return comments; }
-    public void setComments(String comments) { this.comments = comments; }
+    public String getPublicComments() { return publicComments; }
+    public void setPublicComments(String publicComments) { this.publicComments = publicComments; }
+    public String getPrivateComments() { return privateComments; }
+    public void setPrivateComments(String privateComments) { this.privateComments = privateComments; }
     public Instant getSubmittedAt() { return submittedAt; }
     public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
     public Set<PeerEvaluationScore> getScores() { return scores; }

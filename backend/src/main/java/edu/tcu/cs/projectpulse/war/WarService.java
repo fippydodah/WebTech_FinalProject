@@ -11,7 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -31,13 +34,25 @@ public class WarService {
             throw new BusinessRuleException("You must belong to a team before submitting a WAR");
         }
         Section section = team.getSection();
-        if (section.getActiveWeek() == null || !section.getActiveWeek().equals(dto.weekNumber())) {
-            throw new BusinessRuleException("Week " + dto.weekNumber() + " is not currently active in your section");
+        // BR-2: students may submit WARs outside active weeks (no activeWeek guard here).
+        // UC-27 step 3: student cannot select a future week.
+        // Use section.activeWeek when set; otherwise estimate from the section's startDate.
+        int currentWeek;
+        if (section.getActiveWeek() != null) {
+            currentWeek = section.getActiveWeek();
+        } else {
+            long days = ChronoUnit.DAYS.between(section.getStartDate(), LocalDate.now());
+            currentWeek = Math.max(1, Math.min((int) (days / 7) + 1, section.getTotalWeeks()));
         }
-        ActiveWeek week = activeWeeks.findBySectionIdAndWeekNumber(section.getId(), dto.weekNumber())
-                .orElseThrow(() -> new BusinessRuleException("Week is not open"));
-        if (week.isClosed()) {
-            throw new BusinessRuleException("Week is closed");
+        if (dto.weekNumber() > currentWeek) {
+            throw new BusinessRuleException(
+                "Cannot submit a WAR for a future week (current week: " + currentWeek + ")");
+        }
+        // Only block if the week record exists AND is explicitly closed.
+        Optional<ActiveWeek> weekOpt = activeWeeks.findBySectionIdAndWeekNumber(
+                section.getId(), dto.weekNumber());
+        if (weekOpt.isPresent() && weekOpt.get().isClosed()) {
+            throw new BusinessRuleException("Week " + dto.weekNumber() + " is closed");
         }
         WeeklyActivityReport w = repo.findByAuthorIdAndWeekNumber(author.getId(), dto.weekNumber())
                 .orElseGet(WeeklyActivityReport::new);

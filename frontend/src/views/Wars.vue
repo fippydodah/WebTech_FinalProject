@@ -6,11 +6,21 @@
         <v-card-title>{{ editing ? 'Edit Week ' + form.weekNumber + ' Report' : 'Submit Weekly Activity Report' }}</v-card-title>
         <v-card-text>
           <v-form @submit.prevent="submit">
+            <!-- UC-27: student cannot select a future active week. -->
+            <v-select
+              v-if="!editing"
+              v-model="form.weekNumber"
+              :items="availableWeeks"
+              item-title="label"
+              item-value="weekNumber"
+              label="Select week"
+            />
             <v-text-field
+              v-else
               v-model.number="form.weekNumber"
               type="number"
               label="Week number"
-              :readonly="!!editing"
+              readonly
             />
             <v-textarea v-model="form.accomplishments" label="What did you accomplish this week?" rows="4" />
             <v-textarea v-model="form.plans" label="Plans for next week" rows="3" />
@@ -82,7 +92,8 @@ const wars = ref([])
 const teams = ref([])
 const teamId = ref(null)
 const editing = ref(null) // holds the WAR being edited (or null)
-const form = ref({ weekNumber: 1, accomplishments: '', plans: '', issues: '', hoursSpent: 0 })
+const availableWeeks = ref([])
+const form = ref({ weekNumber: null, accomplishments: '', plans: '', issues: '', hoursSpent: 0 })
 const saving = ref(false)
 const msg = ref('')
 const msgError = ref(false)
@@ -101,6 +112,48 @@ async function loadTeam() {
 onMounted(async () => {
   if (auth.isStudent) {
     await loadMine()
+    // UC-27: load weeks for this section and filter out future ones.
+    // BR-2: students may submit WARs outside active weeks, so we always
+    // show all past/current weeks regardless of whether an activeWeek is set.
+    if (auth.user?.sectionId) {
+      const [sectResp, weeksResp] = await Promise.all([
+        api.get(`/sections/${auth.user.sectionId}`),
+        api.get(`/sections/${auth.user.sectionId}/weeks`)
+      ])
+      const sectionData = sectResp.data.data
+
+      // End of today — UC-27: student cannot select a future week.
+      const todayEnd = new Date()
+      todayEnd.setHours(23, 59, 59, 999)
+
+      const configuredWeeks = weeksResp.data.data
+        .filter(w => new Date(w.openDate) <= todayEnd)
+        .sort((a, b) => b.weekNumber - a.weekNumber)
+
+      if (configuredWeeks.length > 0) {
+        availableWeeks.value = configuredWeeks.map(w => ({
+          weekNumber: w.weekNumber,
+          label: `Week ${w.weekNumber}`
+        }))
+      } else {
+        // Fallback: admin has not generated weeks yet — compute from section startDate.
+        const startDate = new Date(sectionData.startDate + 'T00:00:00')
+        const todayMidnight = new Date()
+        todayMidnight.setHours(0, 0, 0, 0)
+        if (todayMidnight >= startDate) {
+          const weekCount = Math.floor((todayMidnight - startDate) / (7 * 24 * 60 * 60 * 1000)) + 1
+          const totalWeeks = sectionData.totalWeeks || 16
+          const maxWeek = Math.min(weekCount, totalWeeks)
+          availableWeeks.value = Array.from({ length: maxWeek }, (_, i) => ({
+            weekNumber: maxWeek - i,
+            label: `Week ${maxWeek - i}`
+          }))
+        }
+      }
+
+      // Default to the current active week (if set) or the most recent available week.
+      form.value.weekNumber = sectionData.activeWeek ?? availableWeeks.value[0]?.weekNumber ?? null
+    }
   } else {
     const { data } = await api.get('/teams')
     teams.value = data.data
@@ -121,7 +174,7 @@ function startEdit(w) {
 
 function cancelEdit() {
   editing.value = null
-  form.value = { weekNumber: 1, accomplishments: '', plans: '', issues: '', hoursSpent: 0 }
+  form.value = { weekNumber: availableWeeks.value[0]?.weekNumber ?? null, accomplishments: '', plans: '', issues: '', hoursSpent: 0 }
   msg.value = ''
 }
 
@@ -134,7 +187,7 @@ async function submit() {
     await api.post('/wars', form.value)
     msg.value = editing.value ? 'Report updated.' : 'Submitted.'
     editing.value = null
-    form.value = { weekNumber: 1, accomplishments: '', plans: '', issues: '', hoursSpent: 0 }
+    form.value = { weekNumber: availableWeeks.value[0]?.weekNumber ?? null, accomplishments: '', plans: '', issues: '', hoursSpent: 0 }
     await loadMine()
   } catch (e) {
     msgError.value = true

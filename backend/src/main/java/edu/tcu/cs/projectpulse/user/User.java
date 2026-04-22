@@ -31,6 +31,9 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(length = 500)
+    private String deactivationReason;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "section_id")
     private Section section;
@@ -39,7 +42,7 @@ public class User {
     @JoinColumn(name = "team_id")
     private Team team;
 
-    @ManyToMany(mappedBy = "instructors")
+    @ManyToMany(mappedBy = "instructors", fetch = FetchType.EAGER)
     private Set<Team> supervisedTeams = new HashSet<>();
 
     public Long getId() { return id; }
@@ -58,6 +61,8 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public String getDeactivationReason() { return deactivationReason; }
+    public void setDeactivationReason(String deactivationReason) { this.deactivationReason = deactivationReason; }
     public Section getSection() { return section; }
     public void setSection(Section section) { this.section = section; }
     public Team getTeam() { return team; }

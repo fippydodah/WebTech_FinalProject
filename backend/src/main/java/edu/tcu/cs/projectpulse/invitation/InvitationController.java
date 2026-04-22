@@ -26,7 +26,7 @@ public class InvitationController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public Result invite(@Valid @RequestBody InviteRequest req) {
-        Invitation inv = service.create(req.email(), req.role(), req.sectionId());
+        Invitation inv = service.create(req.email(), req.role(), req.sectionId(), req.bodyTemplate());
         return Result.ok("invitation sent", Map.of("token", inv.getToken(), "email", inv.getEmail()));
     }
 
@@ -42,7 +42,13 @@ public class InvitationController {
                 service.accept(token, req.firstName(), req.middleInitial(), req.lastName(), req.password())));
     }
 
-    public record InviteRequest(@Email @NotBlank String email, @NotNull Role role, Long sectionId) {}
+    public record InviteRequest(
+            @Email @NotBlank String email,
+            @NotNull Role role,
+            Long sectionId,
+            String bodyTemplate
+    ) {}
+
     public record AcceptRequest(
             @NotBlank String firstName,
             String middleInitial,

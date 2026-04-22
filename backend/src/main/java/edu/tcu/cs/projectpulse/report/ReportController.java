@@ -19,26 +19,47 @@ public class ReportController {
         this.service = service;
     }
 
-    /** UC-32: WAR summary for a team */
+    /**
+     * UC-32: WAR summary for a team.
+     * Optional ?week=N filter; when provided, didNotSubmitWar is populated.
+     */
     @GetMapping("/teams/{teamId}/wars")
-    public Result wars(@PathVariable Long teamId) {
-        return Result.ok("found", service.teamWarSummary(teamId));
+    public Result wars(@PathVariable Long teamId,
+                       @RequestParam(required = false) Integer week) {
+        return Result.ok("found", service.teamWarSummary(teamId, week));
     }
 
-    /** UC-31 (team-level): peer eval summary for a team */
+    /** UC-31 (team-level): peer eval summary for a team. */
     @GetMapping("/teams/{teamId}/evaluations")
     public Result evaluations(@PathVariable Long teamId,
                               @RequestParam(required = false) Integer week) {
         return Result.ok("found", service.teamPeerEvalSummary(teamId, week));
     }
 
-    /** UC-34: full WAR list for a single student */
+    /**
+     * UC-34: WAR detail for a single student.
+     * Optional ?startWeek=N&endWeek=N range filter; results are chronological.
+     */
     @GetMapping("/users/{userId}/wars")
-    public Result userWars(@PathVariable Long userId) {
-        return Result.ok("found", service.userWarDetail(userId));
+    public Result userWars(@PathVariable Long userId,
+                           @RequestParam(required = false) Integer startWeek,
+                           @RequestParam(required = false) Integer endWeek) {
+        return Result.ok("found", service.userWarDetail(userId, startWeek, endWeek));
     }
 
-    /** UC-31 (section-level): peer eval summary across all teams in a section */
+    /**
+     * UC-33: peer eval report for a single student aggregated by week.
+     * Optional ?startWeek=N&endWeek=N range filter; results are chronological.
+     * Grade uses the UC-31 algorithm (average of per-evaluator totals).
+     */
+    @GetMapping("/users/{userId}/evaluations")
+    public Result userEvaluations(@PathVariable Long userId,
+                                  @RequestParam(required = false) Integer startWeek,
+                                  @RequestParam(required = false) Integer endWeek) {
+        return Result.ok("found", service.userEvalReport(userId, startWeek, endWeek));
+    }
+
+    /** UC-31 (section-level): peer eval summary across all teams in a section. */
     @GetMapping("/sections/{sectionId}/evaluations")
     public Result sectionEvaluations(@PathVariable Long sectionId,
                                      @RequestParam(required = false) Integer week) {

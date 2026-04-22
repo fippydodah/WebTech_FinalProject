@@ -1,9 +1,15 @@
 package edu.tcu.cs.projectpulse.team;
 
 import edu.tcu.cs.projectpulse.system.Result;
+import edu.tcu.cs.projectpulse.user.Role;
+import edu.tcu.cs.projectpulse.user.User;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/teams")
@@ -17,6 +23,14 @@ public class TeamController {
 
     @GetMapping
     public Result list(@RequestParam(required = false) Long sectionId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = (User) auth.getPrincipal();
+
+        if (currentUser.getRole() == Role.STUDENT) {
+            if (currentUser.getTeam() == null) return Result.ok("found", List.of());
+            return Result.ok("found", List.of(TeamDto.from(currentUser.getTeam())));
+        }
+
         var teams = (sectionId == null ? service.findAll() : service.findBySection(sectionId));
         return Result.ok("found", teams.stream().map(TeamDto::from).toList());
     }

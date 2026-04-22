@@ -15,14 +15,17 @@ public class UserController {
         this.service = service;
     }
 
+    /** UC-15, UC-21: Find students / find instructors with filtering and correct sort order. */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','INSTRUCTOR')")
     public Result list(@RequestParam(required = false) Role role,
                        @RequestParam(required = false) String name,
                        @RequestParam(required = false) String email,
                        @RequestParam(required = false) Long sectionId,
-                       @RequestParam(required = false) Long teamId) {
-        return Result.ok("found", service.search(role, name, email, sectionId, teamId)
+                       @RequestParam(required = false) Long teamId,
+                       @RequestParam(required = false) String teamName,
+                       @RequestParam(required = false) Boolean active) {
+        return Result.ok("found", service.search(role, name, email, sectionId, teamId, teamName, active)
                 .stream().map(UserDto::from).toList());
     }
 
@@ -43,10 +46,18 @@ public class UserController {
         return Result.ok("assigned", UserDto.from(service.assignToSection(id, sectionId)));
     }
 
+    /** UC-24: reactivate an instructor (sends notification email). */
     @PatchMapping("/{id}/active")
     @PreAuthorize("hasRole('ADMIN')")
     public Result setActive(@PathVariable Long id, @RequestParam boolean value) {
         return Result.ok("updated", UserDto.from(service.setActive(id, value)));
+    }
+
+    /** UC-23: deactivate an instructor with a recorded reason. Data is NOT deleted. */
+    @PatchMapping("/{id}/deactivate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result deactivate(@PathVariable Long id, @RequestBody DeactivateRequest req) {
+        return Result.ok("deactivated", UserDto.from(service.deactivate(id, req.reason())));
     }
 
     @PatchMapping("/me/profile")
@@ -61,6 +72,7 @@ public class UserController {
         return Result.ok("password changed");
     }
 
+    /** UC-17: physical delete — permanently removes student, WARs, and peer evaluations. */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Result delete(@PathVariable Long id) {
@@ -68,6 +80,7 @@ public class UserController {
         return Result.ok("deleted");
     }
 
+    public record DeactivateRequest(String reason) {}
     public record UpdateProfileRequest(String firstName, String middleInitial, String lastName) {}
     public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank String newPassword) {}
 }

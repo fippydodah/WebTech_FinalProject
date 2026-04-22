@@ -36,6 +36,19 @@
         </v-card-text>
       </v-card>
 
+      <!-- Confirmation dialog -->
+      <v-dialog v-model="confirmDialog" max-width="360">
+        <v-card>
+          <v-card-title>Confirm</v-card-title>
+          <v-card-text>Are you sure you want to create this rubric?</v-card-text>
+          <v-card-actions>
+            <v-spacer />
+            <v-btn @click="confirmDialog = false">Cancel</v-btn>
+            <v-btn color="primary" @click="confirmedSave">Confirm</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
       <!-- Create form (admin only) -->
       <v-card v-if="auth.isAdmin">
         <v-card-title>Create New Rubric</v-card-title>
@@ -58,7 +71,8 @@
           <v-btn variant="outlined" class="mr-2" @click="criteria.push({ name: '', description: '', maxScore: 10 })">
             Add Criterion
           </v-btn>
-          <v-btn color="primary" @click="save" :loading="saving">Save Rubric</v-btn>
+          <v-btn color="primary" class="mr-2" @click="confirmDialog = true" :loading="saving">Save Rubric</v-btn>
+          <v-btn variant="text" @click="cancel">Cancel</v-btn>
           <v-alert v-if="error" type="error" class="mt-3">{{ error }}</v-alert>
         </v-card-text>
       </v-card>
@@ -78,6 +92,7 @@ const name = ref('')
 const criteria = ref([{ name: '', description: '', maxScore: 10 }])
 const saving = ref(false)
 const error = ref('')
+const confirmDialog = ref(false)
 
 async function load() {
   const { data } = await api.get('/rubrics')
@@ -97,13 +112,23 @@ async function select(r) {
   selected.value = data.data
 }
 
+function cancel() {
+  name.value = ''
+  criteria.value = [{ name: '', description: '', maxScore: 10 }]
+  error.value = ''
+}
+
+function confirmedSave() {
+  confirmDialog.value = false
+  save()
+}
+
 async function save() {
   saving.value = true
   error.value = ''
   try {
     await api.post('/rubrics', { name: name.value, criteria: criteria.value })
-    name.value = ''
-    criteria.value = [{ name: '', description: '', maxScore: 10 }]
+    cancel()
     await load()
   } catch (e) {
     error.value = e.response?.data?.message || 'Failed'

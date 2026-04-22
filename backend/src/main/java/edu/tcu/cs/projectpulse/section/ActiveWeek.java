@@ -28,6 +28,14 @@ public class ActiveWeek {
     @Column(nullable = false)
     private boolean closed = false;
 
+    /**
+     * Whether students are required to submit WARs and peer evaluations during this week.
+     * Set during bulk generation (generateWeeksForSection) according to BR-2 defaults,
+     * and can be toggled by the Admin via saveActiveWeeks.
+     */
+    @Column(nullable = false)
+    private boolean active = true;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Section getSection() { return section; }
@@ -40,4 +48,6 @@ public class ActiveWeek {
     public void setCloseDate(LocalDate closeDate) { this.closeDate = closeDate; }
     public boolean isClosed() { return closed; }
     public void setClosed(boolean closed) { this.closed = closed; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 }

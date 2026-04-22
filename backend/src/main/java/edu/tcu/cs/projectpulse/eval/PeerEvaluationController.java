@@ -30,11 +30,13 @@ public class PeerEvaluationController {
                 .map(PeerEvaluationDto::from).toList());
     }
 
+    // UC-29 / BR-5: evaluator identity and private comments are stripped for the student.
     @GetMapping("/received/me")
+    @PreAuthorize("hasRole('STUDENT')")
     public Result myReceived(@AuthenticationPrincipal User u,
                              @RequestParam(required = false) Integer week) {
         return Result.ok("found", service.findReceived(u.getId(), week).stream()
-                .map(PeerEvaluationDto::from).toList());
+                .map(PeerEvaluationDto::fromAnonymized).toList());
     }
 
     @GetMapping("/received/{userId}")

@@ -23,60 +23,55 @@ public class EmailService {
         this.registrationBaseUrl = registrationBaseUrl;
     }
 
-    public void sendInvitation(String to, String token) {
+    /**
+     * Sends an invitation email. If bodyTemplate is provided, replaces the "[Registration link]"
+     * placeholder with the actual link. Otherwise uses a minimal default body.
+     */
+    public void sendInvitation(String to, String token, String bodyTemplate) {
         String link = registrationBaseUrl + "?token=" + token;
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(from);
-            msg.setTo(to);
-            msg.setSubject("Project Pulse Invitation");
-            msg.setText("You have been invited to register for Project Pulse.\n\nClick the link to complete registration:\n" + link);
-            mailSender.send(msg);
-            log.info("Invitation email sent to {}", to);
-        } catch (Exception e) {
-            log.warn("Failed to send invitation email to {} (link: {}): {}", to, link, e.getMessage());
-        }
+        String subject = "Welcome to The Peer Evaluation Tool - Complete Your Registration";
+        String body = (bodyTemplate != null && !bodyTemplate.isBlank())
+                ? bodyTemplate.replace("[Registration link]", link)
+                : "You have been invited to join The Peer Evaluation Tool.\n\nRegistration link: " + link
+                  + "\n\nBest regards,\nPeer Evaluation Tool Team";
+        send(to, subject, body);
+    }
+
+    public void sendReactivation(String to) {
+        send(to,
+             "Peer Evaluation Tool - Account Reactivated",
+             "Hello,\n\nYour Peer Evaluation Tool account has been reactivated. "
+             + "You may now log in to access the system.\n\n"
+             + "Best regards,\nPeer Evaluation Tool Team");
     }
 
     public void sendTeamAssignment(String to, String teamName, String sectionName) {
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(from);
-            msg.setTo(to);
-            msg.setSubject("Project Pulse - Team Assignment");
-            msg.setText("You have been assigned to team '" + teamName + "' in section '" + sectionName + "' on Project Pulse.");
-            mailSender.send(msg);
-            log.info("Team assignment email sent to {}", to);
-        } catch (Exception e) {
-            log.warn("Failed to send team assignment email to {}: {}", to, e.getMessage());
-        }
+        send(to, "Project Pulse - Team Assignment",
+             "You have been assigned to team '" + teamName
+             + "' in section '" + sectionName + "' on Project Pulse.");
     }
 
     public void sendTeamRemoval(String to, String teamName) {
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(from);
-            msg.setTo(to);
-            msg.setSubject("Project Pulse - Removed from Team");
-            msg.setText("You have been removed from team '" + teamName + "' on Project Pulse.");
-            mailSender.send(msg);
-            log.info("Team removal email sent to {}", to);
-        } catch (Exception e) {
-            log.warn("Failed to send team removal email to {}: {}", to, e.getMessage());
-        }
+        send(to, "Project Pulse - Removed from Team",
+             "You have been removed from team '" + teamName + "' on Project Pulse.");
     }
 
     public void sendTeamDeletion(String to, String teamName) {
+        send(to, "Project Pulse - Team Deleted",
+             "The team '" + teamName + "' has been deleted from Project Pulse.");
+    }
+
+    private void send(String to, String subject, String text) {
         try {
             SimpleMailMessage msg = new SimpleMailMessage();
             msg.setFrom(from);
             msg.setTo(to);
-            msg.setSubject("Project Pulse - Team Deleted");
-            msg.setText("The team '" + teamName + "' has been deleted from Project Pulse.");
+            msg.setSubject(subject);
+            msg.setText(text);
             mailSender.send(msg);
-            log.info("Team deletion email sent to {}", to);
+            log.info("Email '{}' sent to {}", subject, to);
         } catch (Exception e) {
-            log.warn("Failed to send team deletion email to {}: {}", to, e.getMessage());
+            log.warn("Failed to send email '{}' to {}: {}", subject, to, e.getMessage());
         }
     }
 }

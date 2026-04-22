@@ -12,9 +12,17 @@
       <v-tabs-window v-model="tab">
         <!-- Submit tab -->
         <v-tabs-window-item value="submit">
+          <!-- UC-28/BR-2: peer evaluations can only be submitted during an active week. -->
+          <v-alert v-if="!hasActiveWeek" type="info" variant="tonal" class="mt-3">
+            There is no active week currently open in your section. Peer evaluations can only be
+            submitted during an active week. Please contact your instructor.
+          </v-alert>
+
+          <div v-else>
           <v-row class="mt-2">
             <v-col cols="12" sm="6">
-              <v-text-field v-model.number="weekNumber" label="Week" type="number" />
+              <!-- UC-28/BR-4: peer evaluation is always for the previous active week (read-only). -->
+              <v-text-field v-model.number="weekNumber" label="Evaluating for week (previous active week)" type="number" :readonly="true" />
             </v-col>
             <v-col cols="12" sm="6">
               <v-select
@@ -39,18 +47,20 @@
                 v-model="scores[c.id]"
                 :min="0"
                 :max="c.maxScore"
-                :step="0.5"
+                :step="1"
                 thumb-label
                 show-ticks="always"
               />
             </div>
           </div>
 
-          <v-textarea v-model="comments" label="Comments" rows="3" />
+          <v-textarea v-model="publicComments" label="Public comments (shared with evaluatee)" rows="3" />
+          <v-textarea v-model="privateComments" label="Private comments (instructor only)" rows="2" />
           <v-btn color="primary" @click="submitEval" :loading="saving">Submit Evaluation</v-btn>
           <v-alert v-if="submitMsg" :type="submitError ? 'error' : 'success'" class="mt-3">
             {{ submitMsg }}
           </v-alert>
+          </div><!-- end v-else (hasActiveWeek) -->
         </v-tabs-window-item>
 
         <!-- Received evaluations tab -->
@@ -70,7 +80,7 @@
             <v-expansion-panels>
               <v-expansion-panel v-for="e in receivedEvals" :key="e.id">
                 <v-expansion-panel-title>
-                  Week {{ e.weekNumber }} — from {{ e.evaluatorName }}
+                  Week {{ e.weekNumber }}
                 </v-expansion-panel-title>
                 <v-expansion-panel-text>
                   <v-table density="compact" class="mb-2">
@@ -87,7 +97,8 @@
                       </tr>
                     </tbody>
                   </v-table>
-                  <p v-if="e.comments"><strong>Comments:</strong> {{ e.comments }}</p>
+                  <!-- UC-29/BR-5: only public comments shown; evaluator name never shown. -->
+                  <p v-if="e.publicComments"><strong>Comments:</strong> {{ e.publicComments }}</p>
                 </v-expansion-panel-text>
               </v-expansion-panel>
             </v-expansion-panels>
@@ -111,12 +122,14 @@ import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
 const tab = ref('submit')
-const weekNumber = ref(1)
+const weekNumber = ref(null)
+const hasActiveWeek = ref(false)
 const teammates = ref([])
 const evaluateeId = ref(null)
 const rubric = ref(null)
 const scores = ref({})
-const comments = ref('')
+const publicComments = ref('')
+const privateComments = ref('')
 const saving = ref(false)
 const submitMsg = ref('')
 const submitError = ref(false)
@@ -134,6 +147,12 @@ onMounted(async () => {
   teammates.value = team.data.data.members.filter(m => m.id !== auth.user.id)
 
   const sect = await api.get(`/sections/${auth.user.sectionId}`)
+  // UC-28/BR-4: default to the previous active week (read-only for the student).
+  // BR-2: peer evaluations can only be submitted during an active week.
+  hasActiveWeek.value = sect.data.data.activeWeek != null
+  if (sect.data.data.activeWeek != null) {
+    weekNumber.value = sect.data.data.activeWeek - 1
+  }
   if (sect.data.data.rubricId) {
     const r = await api.get(`/rubrics/${sect.data.data.rubricId}`)
     rubric.value = r.data.data
@@ -156,11 +175,12 @@ async function submitEval() {
   submitMsg.value = ''
   submitError.value = false
   try {
-    const scoreList = Object.entries(scores.value).map(([k, v]) => ({ criterionId: Number(k), score: v }))
+    const scoreList = Object.entries(scores.value).map(([k, v]) => ({ criterionId: Number(k), score: Math.round(v) }))
     await api.post('/evaluations', {
       evaluateeId: evaluateeId.value,
       weekNumber: weekNumber.value,
-      comments: comments.value,
+      publicComments: publicComments.value,
+      privateComments: privateComments.value,
       scores: scoreList
     })
     submitMsg.value = 'Evaluation submitted.'
